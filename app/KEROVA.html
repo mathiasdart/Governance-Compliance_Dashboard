@@ -1294,7 +1294,7 @@ const EN={
   "Excel à macros": "Excel macros",
   "Guide de lecture": "Reading guide",
   "Comment lire les verdicts": "How to read the verdicts",
-  "Le classeur constitue un instantané. Réimporter le fichier après chaque changement. Les données restent en mémoire dans cet onglet.": "The workbook is a snapshot. Import it again after each change. Data stays in this browser tab.",
+  "Appliquer enregistre une copie locale du classeur dans le navigateur. Exportez une copie Excel pour la conserver ailleurs.": "Apply saves a local copy of the workbook in this browser. Export an Excel copy to keep it elsewhere.",
   "Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.": "A contradiction or warning that needs investigation, including weak evidence of closure. Open actions are excluded from the completion chart.",
   "Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.": "The available data cannot settle the issue. The detail view lists the evidence needed. A sample cannot establish full coverage.",
   "Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.": "The documented test passed within its scope. This does not certify legal compliance.",
@@ -2077,12 +2077,48 @@ const editor = (() => {
   const numbers = {[PLAN]:"H",[CON]:"GN",[FORM]:"BCD"};
   const edits = new Map();
   let bytes, blank, tab=0, unsaved=false, offset=0;
+  const storageKey = "kerova.workbook.v1:" + location.pathname;
+  let saved=false, failed=false;
   const data = () => blank || m.db;
+  function saveLocal(){
+    try{
+      const chunks=[];
+      for(let i=0;i<bytes.length;i+=32768)
+        chunks.push(String.fromCharCode(...bytes.subarray(i,i+32768)));
+      localStorage.setItem(storageKey,JSON.stringify({name:current,xlsx:btoa(chunks.join(""))}));
+      saved=true;
+      failed=unsaved=false;
+    }catch{
+      failed=unsaved=true;
+    }
+    by("editState").textContent=status();
+  }
+  function restore(){
+    let raw;
+    try{ raw=localStorage.getItem(storageKey); }catch{ return false; }
+    if(!raw) return false;
+    try{
+      const record=JSON.parse(raw);
+      if(typeof record.name!=="string" || typeof record.xlsx!=="string") throw Error();
+      if(!start(decodeBook(record.xlsx),record.name,false,true)) throw Error();
+      saved=true;
+      toast(say("Copie locale restaurée.","Local copy restored."));
+      return true;
+    }catch{
+      saved=true;
+      toast(say("Copie locale illisible. Exemple chargé.","Cannot read the local copy. Showing demo data."));
+      return false;
+    }
+  }
+  function clearLocal(){
+    if(saved) localStorage.removeItem(storageKey);
+    saved=failed=false;
+  }
   const manual = () => !!blank || m.manual;
   const pending = () => unsaved || edits.size > 0;
-  const canReplace = () => !pending() || confirm(say(
-    "Remplacer le classeur et perdre les modifications non exportées ?",
-    "Replace this workbook and discard unexported changes?"));
+  const canReplace = () => (!pending() && !saved) || confirm(say(
+    "Remplacer le classeur et supprimer la sauvegarde locale ainsi que les saisies en attente ?",
+    "Replace this workbook and delete the local copy and pending edits?"));
   window.addEventListener("beforeunload", e => {
     if(pending()){ e.preventDefault(); e.returnValue = true; }
   });
@@ -2143,6 +2179,8 @@ const editor = (() => {
   }
   function status(){
     return edits.size ? edits.size+say(" cellule(s) en attente"," pending cell(s)") :
+      failed?say("Sauvegarde locale impossible. Exportez avant de recharger.","Local save failed. Export before reloading."):
+      !blank && saved && !unsaved?say("Enregistré dans ce navigateur","Saved in this browser"):
       unsaved?say("Appliqué · copie à exporter","Applied · export a copy"):
       say("Aucune modification","No changes");
   }
@@ -2155,7 +2193,7 @@ const editor = (() => {
       '</div><div class="sheets">'+labels().map((t,i)=>btn(t,"editor.switchTab("+i+")",tab===i?"picked":"")).join("")+
       '</div><div class="editInfo"><b id="editState">'+status()+'</b><span>'+say("Gris = lecture seule. Les formules se recalculent dans Excel.","Grey cells are read-only. Formulas recalculate in Excel.")+
       '</span></div><div class="formula"><output id="address">—</output><input id="entry" readonly aria-label="'+say("Valeur de la cellule","Cell value")+'" placeholder="'+say("Sélectionnez une cellule pour afficher son contenu","Select a cell to see its contents")+'"></div><div role="alert" id="editError"></div>'+grid()+
-      '<div class="editInfo">'+esc(sheets[tab])+' · '+say("Entrée pour descendre, Tab pour avancer. Exportez avant de fermer.","Enter moves down, Tab moves right. Export before closing.")+'</div></section>';
+      '<div class="editInfo">'+esc(sheets[tab])+' · '+say("Appliquer enregistre le classeur dans ce navigateur. Exporter crée une copie Excel.","Apply saves the workbook in this browser. Export creates an Excel copy.")+'</div></section>';
   }
   function bind(){
     const box=by("editor");
@@ -2337,7 +2375,9 @@ const editor = (() => {
   }
   function apply(download){
     try{
-      if(edits.size || blank) start(updated(),blank?"Dashboard.xlsx":current,true);
+      const changed=edits.size>0 || !!blank;
+      if(changed) start(updated(),blank?"Dashboard.xlsx":current,true);
+      if(changed || !download || failed) saveLocal();
       if(download){
         const a=document.createElement("a");
         a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
@@ -2346,12 +2386,13 @@ const editor = (() => {
         setTimeout(()=>URL.revokeObjectURL(a.href),30000);
         unsaved=false;
         by("editState").textContent=status();
-      }else toast(say("Tableau de bord actualisé. Exportez pour conserver vos modifications.","Dashboard updated. Export to keep your changes."));
+      }
+      if(!download || failed) toast(status());
     }catch(err){
       by("editError").textContent=tr(err.message);
     }
   }
-  return {view,load,bind,apply,newBook,reset,canReplace,
+  return {view,load,bind,apply,newBook,reset,canReplace,restore,clearLocal,
     switchTab(i){tab=i;offset=0;render()},
     move(step){offset=Math.max(0,offset+step);render()}
   };
@@ -2432,11 +2473,14 @@ function toast(t) {
   clearTimeout(timer);
   timer = setTimeout(() => (by("toast").textContent = ""), 4700);
 }
-function start(bytes, name = "KEROVA.xlsx", editing = false) {
+function start(bytes, name = "KEROVA.xlsx", editing = false, restoring = false) {
   try {
     const source = bytes || decodeBook(SAMPLE);
     const next = model(parse(source));
-    if (!editing && !editor.canReplace()) return false;
+    if (!editing && !restoring && m) {
+      if (!editor.canReplace()) return false;
+      editor.clearLocal();
+    }
     editor.load(source,editing);
     changes = [];
     if (bytes && m) {
@@ -2460,7 +2504,7 @@ function start(bytes, name = "KEROVA.xlsx", editing = false) {
     z = "";
     sheet = PLAN;
     goto(editing ? 7 : 0);
-    if (bytes && !editing)
+    if (bytes && !editing && !restoring)
       toast("Import réussi · " + changes.length + " changements détectés");
     return true;
   } catch (e) {
@@ -2909,7 +2953,7 @@ function method() {
   if (m.manual) return dialog("Guide de lecture", "<p>"+tr("Les verdicts proviennent de la colonne J. Le graphique porte sur les actions au statut Fait. Un verdict vide reste non vérifiable.")+"</p>");
   dialog(
     "Guide de lecture",
-    `<h2>Comment lire les verdicts</h2><p>Le classeur constitue un instantané. Réimporter le fichier après chaque changement. Les données restent en mémoire dans cet onglet.</p><h3>Écart</h3><p>Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.</p><h3>Non vérifiable</h3><p>Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.</p><h3>Conforme</h3><p>Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.</p><h3>Périmètre</h3><p>Les filtres pays ciblent les actions attribuées à l’entité. Les actions transversales restent dans la vue groupe. Les risques IA sont des propositions internes. Les rapprochements par ID et mots-clés doivent être revus.</p><h3>Confidentialité</h3><p>Toute personne ayant ce fichier peut lire la copie embarquée. N’utiliser que le cas pédagogique. Les filtres ne sont pas des droits d’accès.</p>`,
+    `<h2>Comment lire les verdicts</h2><p>Appliquer enregistre une copie locale du classeur dans le navigateur. Exportez une copie Excel pour la conserver ailleurs.</p><h3>Écart</h3><p>Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.</p><h3>Non vérifiable</h3><p>Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.</p><h3>Conforme</h3><p>Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.</p><h3>Périmètre</h3><p>Les filtres pays ciblent les actions attribuées à l’entité. Les actions transversales restent dans la vue groupe. Les risques IA sont des propositions internes. Les rapprochements par ID et mots-clés doivent être revus.</p><h3>Confidentialité</h3><p>Toute personne ayant ce fichier peut lire la copie embarquée. N’utiliser que le cas pédagogique. Les filtres ne sont pas des droits d’accès.</p>`,
   );
 }
 const prompts = [
@@ -3228,5 +3272,5 @@ by("detail").onclick = (e) => {
     e.target.close();
 };
 setLanguage(language);
-start();
+if (!editor.restore()) start();
 </script></body></html>

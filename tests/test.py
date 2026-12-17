@@ -189,6 +189,7 @@ with tempfile.TemporaryDirectory() as d:
  assert a['E5'].value=='Review & audit <IT>' and a['H5'].value==0.6
  assert a['F5'].value.date()==datetime.date(2027,3,15)
  assert a['H25'].data_type=='f' and len(w.sheetnames)==26
+ p.once('dialog',lambda dialog:dialog.accept())
  p.set_input_files('#file',x)
  wait_until('current==="edit.xlsx"')
  assert ev('m.trained===439 && m.actions[0].r[4]==="Review & audit <IT>"')
@@ -213,10 +214,38 @@ with tempfile.TemporaryDirectory() as d:
  assert ev('m.manual && m.actions.length===1 && m.actions[0].v===1 && m.contracts[0][6]===42.5')
  assert w['Contrats_externes']['O5'].data_type=='f'
  assert len(w['Plan_actions_conformite'].data_validations.dataValidation)==3
+ p.once('dialog',lambda dialog:dialog.accept())
  p.set_input_files('#file',x)
  wait_until('current==="custom.xlsx"')
  assert ev('m.manual && m.contracts[0][13]===32')
  result(18,'Modèle vierge, export et réimport avec formules et listes')
 assert not errors,errors
-print('18/18 · Chromium hors ligne · FR / EN · exemple, modèle et édition')
+ev('start()')
+click('#languages button[lang=fr]')
+ev('goto(7);editor.switchTab(1)')
+assert cell('B5').input_value()=='CareLink (US)'
+cell('B5').fill('Kerova Digital (ES)')
+click('.apply')
+see('#editState','Enregistré dans ce navigateur')
+p.reload()
+assert ev('m.cards.find(c=>c.id==="IA-01").z==="ES"')
+ev('goto(7);editor.switchTab(1)')
+assert cell('B5').input_value()=='Kerova Digital (ES)'
+p.once('dialog',lambda d:d.dismiss())
+click('.base button')
+assert ev('m.cards[0].z==="ES"')
+p.once('dialog',lambda d:d.accept())
+click('.base button')
+p.reload()
+assert ev('m.cards[0].z==="US"')
+result(19,'IA-01 reste en Espagne après F5, réinitialisation confirmée')
+ev('goto(7);editor.switchTab(1)')
+ev('() => {Storage.prototype.setItem=()=>{throw Error("quota")}}')
+cell('B5').fill('Kerova Digital (ES)')
+click('.apply')
+see('#editState','Sauvegarde locale impossible')
+assert ev('m.cards[0].z==="ES"')
+result(20,'Stockage refusé signalé, données disponibles à l’export')
+assert not errors,errors
+print('20/20 · Chromium hors ligne · FR / EN · exemple, édition et sauvegarde')
 browser.close();pw.stop()

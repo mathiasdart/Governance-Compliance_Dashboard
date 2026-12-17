@@ -399,7 +399,7 @@
   "Excel à macros": "Excel macros",
   "Guide de lecture": "Reading guide",
   "Comment lire les verdicts": "How to read the verdicts",
-  "Le classeur constitue un instantané. Réimporter le fichier après chaque changement. Les données restent en mémoire dans cet onglet.": "The workbook is a snapshot. Import it again after each change. Data stays in this browser tab.",
+  "Appliquer enregistre une copie locale du classeur dans le navigateur. Exportez une copie Excel pour la conserver ailleurs.": "Apply saves a local copy of the workbook in this browser. Export an Excel copy to keep it elsewhere.",
   "Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.": "A contradiction or warning that needs investigation, including weak evidence of closure. Open actions are excluded from the completion chart.",
   "Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.": "The available data cannot settle the issue. The detail view lists the evidence needed. A sample cannot establish full coverage.",
   "Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.": "The documented test passed within its scope. This does not certify legal compliance.",

@@ -73,11 +73,14 @@ function toast(t) {
   clearTimeout(timer);
   timer = setTimeout(() => (by("toast").textContent = ""), 4700);
 }
-function start(bytes, name = "KEROVA.xlsx", editing = false) {
+function start(bytes, name = "KEROVA.xlsx", editing = false, restoring = false) {
   try {
     const source = bytes || decodeBook(SAMPLE);
     const next = model(parse(source));
-    if (!editing && !editor.canReplace()) return false;
+    if (!editing && !restoring && m) {
+      if (!editor.canReplace()) return false;
+      editor.clearLocal();
+    }
     editor.load(source,editing);
     changes = [];
     if (bytes && m) {
@@ -101,7 +104,7 @@ function start(bytes, name = "KEROVA.xlsx", editing = false) {
     z = "";
     sheet = PLAN;
     goto(editing ? 7 : 0);
-    if (bytes && !editing)
+    if (bytes && !editing && !restoring)
       toast("Import réussi · " + changes.length + " changements détectés");
     return true;
   } catch (e) {
@@ -550,7 +553,7 @@ function method() {
   if (m.manual) return dialog("Guide de lecture", "<p>"+tr("Les verdicts proviennent de la colonne J. Le graphique porte sur les actions au statut Fait. Un verdict vide reste non vérifiable.")+"</p>");
   dialog(
     "Guide de lecture",
-    `<h2>Comment lire les verdicts</h2><p>Le classeur constitue un instantané. Réimporter le fichier après chaque changement. Les données restent en mémoire dans cet onglet.</p><h3>Écart</h3><p>Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.</p><h3>Non vérifiable</h3><p>Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.</p><h3>Conforme</h3><p>Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.</p><h3>Périmètre</h3><p>Les filtres pays ciblent les actions attribuées à l’entité. Les actions transversales restent dans la vue groupe. Les risques IA sont des propositions internes. Les rapprochements par ID et mots-clés doivent être revus.</p><h3>Confidentialité</h3><p>Toute personne ayant ce fichier peut lire la copie embarquée. N’utiliser que le cas pédagogique. Les filtres ne sont pas des droits d’accès.</p>`,
+    `<h2>Comment lire les verdicts</h2><p>Appliquer enregistre une copie locale du classeur dans le navigateur. Exportez une copie Excel pour la conserver ailleurs.</p><h3>Écart</h3><p>Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.</p><h3>Non vérifiable</h3><p>Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.</p><h3>Conforme</h3><p>Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.</p><h3>Périmètre</h3><p>Les filtres pays ciblent les actions attribuées à l’entité. Les actions transversales restent dans la vue groupe. Les risques IA sont des propositions internes. Les rapprochements par ID et mots-clés doivent être revus.</p><h3>Confidentialité</h3><p>Toute personne ayant ce fichier peut lire la copie embarquée. N’utiliser que le cas pédagogique. Les filtres ne sont pas des droits d’accès.</p>`,
   );
 }
 const prompts = [
@@ -869,4 +872,4 @@ by("detail").onclick = (e) => {
     e.target.close();
 };
 setLanguage(language);
-start();
+if (!editor.restore()) start();

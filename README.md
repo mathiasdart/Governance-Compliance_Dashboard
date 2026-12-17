@@ -9,7 +9,7 @@ Ce tableau de bord bilingue permet de suivre les actions de conformité, les usa
 1. Ouvrez le dashboard et choisissez **Édition** dans le menu. Vous pouvez modifier l’exemple fictif, importer un classeur compatible ou cliquer sur **Modèle vierge** pour commencer sans ouvrir Excel.
 2. Choisissez un des cinq onglets. Cliquez dans une cellule ou utilisez la barre de saisie pour les textes longs. Vous pouvez coller un bloc de cellules depuis Excel si toute la zone est modifiable. Les champs gris sont protégés.
 3. Utilisez **Entrée** pour descendre, **Tab** pour avancer et **Échap** dans une cellule pour rétablir sa dernière valeur appliquée. **Annuler la saisie** supprime les changements en attente dans les cinq onglets.
-4. Cliquez sur **Appliquer** pour actualiser le dashboard. Si une valeur est refusée, corrigez-la dans la grille. Les modifications restent en mémoire et vous pouvez continuer votre saisie.
+4. Cliquez sur **Appliquer** pour actualiser le dashboard. Si une valeur est refusée, corrigez-la dans la grille. Le message **Enregistré dans ce navigateur** confirme que le classeur entier sera restauré après F5 au même emplacement, dans le même profil. Les saisies en attente ne sont pas sauvegardées.
 5. Cliquez sur **Exporter Excel** avant de fermer la page. Ce bouton applique aussi les changements en attente et télécharge une copie XLSX. Le fichier d’origine reste intact.
 
 Le modèle vierge propose 100 lignes par onglet. Pour commencer, renseignez au minimum l’ID, l’action et le statut dans le premier onglet. Dans KEROVA, les identifiants et les lignes de synthèse sont protégés. Les autres feuilles du classeur sont conservées à l’export.
@@ -18,12 +18,12 @@ La grille édite les valeurs. Elle conserve les formules sans les exécuter. Le 
 
 ## Utiliser un fichier Excel existant
 
-1. Téléchargez le fichier HTML et ouvrez-le dans votre navigateur. L’exemple fictif KEROVA s’affiche immédiatement. Utilisez **FR / EN** pour changer de langue.
+1. Téléchargez le fichier HTML et ouvrez-le dans votre navigateur. La dernière sauvegarde locale ou, à défaut, l’exemple fictif KEROVA s’affiche. Utilisez **FR / EN** pour changer de langue.
 2. Cliquez sur **Télécharger le modèle Excel** dans la vue d’ensemble. Enregistrez une copie du modèle sous un nouveau nom.
 3. Complétez au moins une action dès la **ligne 5**. Conservez les cinq onglets, les en-têtes de la ligne 4 et l’ordre des colonnes. Les cellules jaunes sont à remplir, les bleues contiennent des calculs.
 4. Enregistrez le fichier au format XLSX, puis choisissez **Importer Excel**. Vérifiez le nom du fichier et le nombre d’actions affichés. Réimportez après chaque modification.
 
-Les données importées restent en mémoire dans l’onglet du navigateur. **Recharger le cas** rétablit l’exemple sans modifier votre fichier Excel. Le HTML contient les données fictives de KEROVA et le modèle vierge. Ne déposez aucun fichier confidentiel dans ce dépôt.
+Un import seul reste temporaire. Cliquez sur **Appliquer** pour le conserver. La sauvegarde locale contient toutes les feuilles du classeur. Sur un poste partagé, utilisez **Recharger le cas** pour la supprimer après export. Un nouvel import confirmé remplace également la session et efface cette sauvegarde. Si le navigateur refuse le stockage ou manque d’espace, exportez avant de recharger. Effacer les données du navigateur supprime la sauvegarde. Le HTML contient les données fictives de KEROVA et le modèle vierge. Ne déposez aucun fichier confidentiel dans ce dépôt.
 
 ## Remplir les cinq onglets
 

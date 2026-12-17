@@ -16,4 +16,6 @@ OK 15 Plan minimal sans règle de démonstration
 OK 16 Cinq onglets importés et retour à KEROVA
 OK 17 Édition multi-onglets, validation, dates, export et réimport KEROVA
 OK 18 Modèle vierge, export et réimport avec formules et listes
-18/18 · Chromium hors ligne · FR / EN · exemple, modèle et édition
+OK 19 IA-01 reste en Espagne après F5, réinitialisation confirmée
+OK 20 Stockage refusé signalé, données disponibles à l’export
+20/20 · Chromium hors ligne · FR / EN · exemple, édition et sauvegarde

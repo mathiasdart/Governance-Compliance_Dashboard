@@ -14,12 +14,48 @@ const editor = (() => {
   const numbers = {[PLAN]:"H",[CON]:"GN",[FORM]:"BCD"};
   const edits = new Map();
   let bytes, blank, tab=0, unsaved=false, offset=0;
+  const storageKey = "kerova.workbook.v1:" + location.pathname;
+  let saved=false, failed=false;
   const data = () => blank || m.db;
+  function saveLocal(){
+    try{
+      const chunks=[];
+      for(let i=0;i<bytes.length;i+=32768)
+        chunks.push(String.fromCharCode(...bytes.subarray(i,i+32768)));
+      localStorage.setItem(storageKey,JSON.stringify({name:current,xlsx:btoa(chunks.join(""))}));
+      saved=true;
+      failed=unsaved=false;
+    }catch{
+      failed=unsaved=true;
+    }
+    by("editState").textContent=status();
+  }
+  function restore(){
+    let raw;
+    try{ raw=localStorage.getItem(storageKey); }catch{ return false; }
+    if(!raw) return false;
+    try{
+      const record=JSON.parse(raw);
+      if(typeof record.name!=="string" || typeof record.xlsx!=="string") throw Error();
+      if(!start(decodeBook(record.xlsx),record.name,false,true)) throw Error();
+      saved=true;
+      toast(say("Copie locale restaurée.","Local copy restored."));
+      return true;
+    }catch{
+      saved=true;
+      toast(say("Copie locale illisible. Exemple chargé.","Cannot read the local copy. Showing demo data."));
+      return false;
+    }
+  }
+  function clearLocal(){
+    if(saved) localStorage.removeItem(storageKey);
+    saved=failed=false;
+  }
   const manual = () => !!blank || m.manual;
   const pending = () => unsaved || edits.size > 0;
-  const canReplace = () => !pending() || confirm(say(
-    "Remplacer le classeur et perdre les modifications non exportées ?",
-    "Replace this workbook and discard unexported changes?"));
+  const canReplace = () => (!pending() && !saved) || confirm(say(
+    "Remplacer le classeur et supprimer la sauvegarde locale ainsi que les saisies en attente ?",
+    "Replace this workbook and delete the local copy and pending edits?"));
   window.addEventListener("beforeunload", e => {
     if(pending()){ e.preventDefault(); e.returnValue = true; }
   });
@@ -80,6 +116,8 @@ const editor = (() => {
   }
   function status(){
     return edits.size ? edits.size+say(" cellule(s) en attente"," pending cell(s)") :
+      failed?say("Sauvegarde locale impossible. Exportez avant de recharger.","Local save failed. Export before reloading."):
+      !blank && saved && !unsaved?say("Enregistré dans ce navigateur","Saved in this browser"):
       unsaved?say("Appliqué · copie à exporter","Applied · export a copy"):
       say("Aucune modification","No changes");
   }
@@ -92,7 +130,7 @@ const editor = (() => {
       '</div><div class="sheets">'+labels().map((t,i)=>btn(t,"editor.switchTab("+i+")",tab===i?"picked":"")).join("")+
       '</div><div class="editInfo"><b id="editState">'+status()+'</b><span>'+say("Gris = lecture seule. Les formules se recalculent dans Excel.","Grey cells are read-only. Formulas recalculate in Excel.")+
       '</span></div><div class="formula"><output id="address">—</output><input id="entry" readonly aria-label="'+say("Valeur de la cellule","Cell value")+'" placeholder="'+say("Sélectionnez une cellule pour afficher son contenu","Select a cell to see its contents")+'"></div><div role="alert" id="editError"></div>'+grid()+
-      '<div class="editInfo">'+esc(sheets[tab])+' · '+say("Entrée pour descendre, Tab pour avancer. Exportez avant de fermer.","Enter moves down, Tab moves right. Export before closing.")+'</div></section>';
+      '<div class="editInfo">'+esc(sheets[tab])+' · '+say("Appliquer enregistre le classeur dans ce navigateur. Exporter crée une copie Excel.","Apply saves the workbook in this browser. Export creates an Excel copy.")+'</div></section>';
   }
   function bind(){
     const box=by("editor");
@@ -274,7 +312,9 @@ const editor = (() => {
   }
   function apply(download){
     try{
-      if(edits.size || blank) start(updated(),blank?"Dashboard.xlsx":current,true);
+      const changed=edits.size>0 || !!blank;
+      if(changed) start(updated(),blank?"Dashboard.xlsx":current,true);
+      if(changed || !download || failed) saveLocal();
       if(download){
         const a=document.createElement("a");
         a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
@@ -283,12 +323,13 @@ const editor = (() => {
         setTimeout(()=>URL.revokeObjectURL(a.href),30000);
         unsaved=false;
         by("editState").textContent=status();
-      }else toast(say("Tableau de bord actualisé. Exportez pour conserver vos modifications.","Dashboard updated. Export to keep your changes."));
+      }
+      if(!download || failed) toast(status());
     }catch(err){
       by("editError").textContent=tr(err.message);
     }
   }
-  return {view,load,bind,apply,newBook,reset,canReplace,
+  return {view,load,bind,apply,newBook,reset,canReplace,restore,clearLocal,
     switchTab(i){tab=i;offset=0;render()},
     move(step){offset=Math.max(0,offset+step);render()}
   };
