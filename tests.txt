@@ -1,0 +1,14 @@
+OK 1 19 / 16 / 13 / 2 / 1
+OK 2 FL-10 et APP-21
+OK 3 IA-01 v2
+OK 4 3 comptes et 1 service
+OK 5 9/14, 4 au Mexique
+OK 6 440 et 20 au Maroc
+OK 7 26 dont 10 candidats
+OK 8 33 contrats, 9618 et 8418, CSV
+OK 9 PA-05 et PA-14
+OK 10 Réimport et restauration, fichier invalide refusé
+OK 11 FR / EN sur mobile avec filtre Mexique
+OK 12 8 questions en anglais et preuve originale
+OK 13 Langue mémorisée et formats anglais
+13/13 · Chromium hors ligne · 8 parcours · 26 fiches · 19 contrôles
