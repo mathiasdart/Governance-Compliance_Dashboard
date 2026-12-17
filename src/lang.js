@@ -1,6 +1,11 @@
 let language = 'fr';
 try {if(localStorage.getItem('kerova.language')==='en')language='en'}catch{}
 const labels = {
+ "Ligne à corriger":"Check row",
+ "Exemple fictif KEROVA":"KEROVA demo data",
+ "Télécharger le modèle Excel":"Download Excel template",
+ "Verdicts saisis dans Excel":"Manual verdicts from Excel",
+ "Les verdicts proviennent de la colonne J. Le graphique porte sur les actions au statut Fait. Un verdict vide reste non vérifiable.":"Column J supplies the verdicts. The chart covers actions marked Fait. Blank verdicts are unverifiable.",
  'successeur à confirmer':'successor to be confirmed',
  'Contrôle':'Check','Carte d’identité':'AI profile','Fiche':'Profile','Critique':'Critical','Suivi':'Monitor','Fermer':'Close',
  'Recherche globale':'Global search','Toutes les entités · recherche locale par mots-clés':'All entities · local keyword search',

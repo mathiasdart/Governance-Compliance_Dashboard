@@ -11,4 +11,7 @@ OK 10 Réimport et restauration, fichier invalide refusé
 OK 11 FR / EN sur mobile avec filtre Mexique
 OK 12 8 questions en anglais et preuve originale
 OK 13 Langue mémorisée et formats anglais
-13/13 · Chromium hors ligne · 8 parcours · 26 fiches · 19 contrôles
+OK 14 Modèle téléchargé identique, plan vide refusé
+OK 15 Plan minimal sans règle de démonstration
+OK 16 Cinq onglets importés et retour à KEROVA
+16/16 · Chromium hors ligne · FR / EN · exemple et modèle

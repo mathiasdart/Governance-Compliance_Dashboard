@@ -147,6 +147,23 @@ function model(db) {
     plans = rows(PLAN).filter((r) => /^PA-/.test(r[0]));
   if (!plans.length || new Set(plans.map((r) => r[0])).size !== plans.length)
     throw Error("Plan vide ou identifiants en double.");
+  // The blank template records manual reviews, even for IDs used by the demo.
+  const manual = db[PLAN].find(r => r.line === 4)[9] === "Verdict";
+  if (!manual && db[PLAN].find(r => r.line === 4)[10] === "Criticité") throw Error("Onglet absent ou structure incompatible — Verdict (J4)");
+  if (manual) {
+    db[FORM] = db[FORM].filter(r => r.line <= 4 || r.slice(0,4).some(x => x !== "" && x != null));
+    for (const [k, list, valid] of [
+      [PLAN, plans, r => r[2] && ["À faire","En cours","Fait"].includes(r[6])],
+      [REG, reg, r => r[2]],
+      [CON, contracts, r => Number.isFinite(r[6])],
+      [FORM, train, r => [1,2,3].every(i => Number.isInteger(r[i]) && r[i]>=0)
+        && r[3]<=r[2] && r[2]<=r[1]],
+    ]) {
+      const badRow = db[k].find(r => r.line>4 && r.slice(0,k===FORM?4:undefined).some(x=>x!=="" && x!=null)
+        && (!list.includes(r) || !valid(r)));
+      if (badRow) throw Error("Ligne à corriger — " + badRow.ref);
+    }
+  }
   const details = {
     "IA-01": [
       find(US, /scheduling bot/),
@@ -227,6 +244,11 @@ function model(db) {
     });
   }
   for (let r of reg) {
+    if (manual) {
+      add(r[0],zone(r[1]),r[2],r,[],true,"À qualifier",r[4],r[5]);
+      cards.at(-1).auto = "À qualifier";
+      continue;
+    }
     let n = +r[0].slice(3);
     add(
       r[0],
@@ -554,6 +576,12 @@ function model(db) {
     time?.[13] === "Production" && has(ts, /app-41/),
   );
   let actions = plans.map((r) => {
+    if (manual) return {
+      r, id:r[0], title:r[2], z:zone(r[3]), done:r[6]==="Fait",
+      severity:r[10]==="Critique"?"Critique":"Suivi",
+      v:r[9]==="Conforme"?0:r[9]==="Écart"?1:2,
+      message:r[9] || "Non vérifiable", need:r[11] || "—", refs:[]
+    };
     let n = +r[0].slice(3);
     return {
       r,
@@ -573,7 +601,7 @@ function model(db) {
     };
   });
   return {
-    db,
+    db, manual,
     rows,
     actions,
     cards,

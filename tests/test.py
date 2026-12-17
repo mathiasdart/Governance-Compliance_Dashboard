@@ -1,16 +1,24 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import glob,os,tempfile,openpyxl,datetime
-os.chdir(Path(__file__).parent)
+os.chdir(Path(__file__).parent.parent)
 pw=sync_playwright().start()
 exe=glob.glob(str(Path.home()/'.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell'))
 browser=pw.chromium.launch(executable_path=exe[0] if exe else None)
 p=browser.new_page(viewport={"width":1366,"height":768},offline=True)
 errors=[]
 p.on("pageerror",lambda e: errors.append(str(e)))
-p.goto(Path('KEROVA.html').absolute().as_uri())
+p.goto(Path('app/KEROVA.html').absolute().as_uri())
 p.set_default_timeout(2500)
 ev=p.evaluate
+def wait_until(condition):
+ # Poll from Python to respect the dashboard's policy against in-page eval.
+ import time
+ deadline=time.monotonic()+3
+ while not ev(condition):
+  if time.monotonic()>deadline:
+   raise AssertionError((condition,p.locator('#toast').inner_text(),errors))
+  time.sleep(0.03)
 def click(q):p.locator(q).first.click()
 def see(q,t):
  assert t in p.locator(q).inner_text(),(q,t,p.locator(q).inner_text()[:250])
@@ -57,7 +65,7 @@ for i in range(19):
  ev(f'actionView({i})');see('dialog','Suite à donner');close()
 with tempfile.TemporaryDirectory() as d:
  x=Path(d)/'simulation.xlsx'
- w=openpyxl.load_workbook('KEROVA.xlsx')
+ w=openpyxl.load_workbook('examples/KEROVA.xlsx')
  w['Annuaire_comptes']['F10']='Oui'
  w['Annuaire_comptes']['E15']='Parti le 01/08/2026'
  w['Formation_IA']['D8']=30
@@ -65,12 +73,12 @@ with tempfile.TemporaryDirectory() as d:
  w['IA_Registre_2025'].append(['IA-17','Atlas Studios (MA)','Test local'])
  w['IA_Source_US']['E5']='No, requires human confirmation'
  w.save(x)
- p.set_input_files('#file',x);p.wait_for_function('m.cards.length===27')
+ p.set_input_files('#file',x);wait_until('m.cards.length===27')
  
  assert ev('m.no.length===8 && m.late.length===4 && m.trained===450 && date(m.contracts[0][8])==="2029-12-31" && m.actions[6].v===2')
- p.set_input_files('#file','KEROVA.xlsx');p.wait_for_function('m.cards.length===26');assert ev('m.late.length===3&&m.trained===440')
+ p.set_input_files('#file','examples/KEROVA.xlsx');wait_until('m.cards.length===26');assert ev('m.late.length===3&&m.trained===440')
  p.set_input_files('#file',{'name':'incorrect.xlsx','mimeType':'application/octet-stream','buffer':b'abc'})
- p.wait_for_function('document.querySelector("#toast").textContent.includes("refusé")')
+ wait_until('document.querySelector("#toast").textContent.includes("refusé")')
  assert ev('m.cards.length===26')
 result(10,'Réimport et restauration, fichier invalide refusé')
 p.set_viewport_size({'width':390,'height':844})
@@ -106,5 +114,50 @@ ev('goto(4)')
 see('.hero','€9,618k per year → €8,418k target')
 assert not errors,errors
 result(13,'Langue mémorisée et formats anglais')
-print('13/13 · Chromium hors ligne · 8 parcours · 26 fiches · 19 contrôles')
+ev('goto(0)')
+see('.template','Download Excel template')
+with tempfile.TemporaryDirectory() as d:
+ with p.expect_download() as downloaded:
+  click('.template button')
+ f=Path(d)/'Dashboard.xlsx'
+ downloaded.value.save_as(f)
+ assert f.read_bytes()==Path('templates/Dashboard.xlsx').read_bytes()
+ p.set_input_files('#file',f)
+ wait_until('document.querySelector("#toast").textContent.includes("Import rejected")')
+ assert ev('!m.manual && m.actions.length===19')
+ result(14,'Modèle téléchargé identique, plan vide refusé')
+ w=openpyxl.load_workbook(f)
+ w['Plan_actions_conformite']['A5']='PA-06'
+ w['Plan_actions_conformite']['C5']='Review access'
+ w['Plan_actions_conformite']['G5']='Fait'
+ w['Plan_actions_conformite']['J5']='Conforme'
+ w.save(f)
+ p.set_input_files('#file',f)
+ wait_until('m.manual')
+ assert ev('m.actions.length===1 && m.actions[0].v===0 && m.cards.length===0')
+ result(15,'Plan minimal sans règle de démonstration')
+ for k,row in {
+  'IA_Registre_2025':['IA-01','Equipe (ES)','Assistant'],
+  'Formation_IA':['Equipe (ES)',10,8,7],
+  'Contrats_externes':['C01','Equipe (ES)','Vendor','','','Cloud',34],
+  'Annuaire_comptes':['test','Equipe (ES)','Humain','User','En poste','Non']
+ }.items():
+  for j,v in enumerate(row):w[k].cell(5,j+1,v)
+ w['Contrats_externes']['N5']=22
+ w['Plan_actions_conformite']['J5']='Écart'
+ w['Plan_actions_conformite']['K5']='Critique'
+ w.save(f)
+ p.set_input_files('#file',f)
+ wait_until('m.trained===7')
+ see('.stats','70%')
+ assert ev('m.cards.length===1 && m.cards[0].risk==="À qualifier" && m.no.length===1 && m.actions[0].v===1')
+ for i in range(7):
+  ev(f'goto({i})')
+  assert 'NaN' not in p.locator('main').inner_text()
+  if i==4:see('.hero','€34k per year → €22k target')
+ ev('start()')
+ assert ev('!m.manual && m.actions.length===19')
+ result(16,'Cinq onglets importés et retour à KEROVA')
+assert not errors,errors
+print('16/16 · Chromium hors ligne · FR / EN · exemple et modèle')
 browser.close();pw.stop()

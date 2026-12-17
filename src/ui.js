@@ -147,12 +147,12 @@ function grid(h, rows) {
     ? `<div class="scroll"><table><thead><tr>${h.map((x) => "<th>" + esc(x) + "</th>").join("")}<th></th></tr></thead><tbody>${rows.map((r) => `<tr tabindex="0" onclick="${r.action}" onkeydown="if(event.key==='Enter')this.click()">${r.values.map((v) => "<td>" + v + "</td>").join("")}<td>${icon("ChevronRight", 16)}</td></tr>`).join("")}</tbody></table></div>`
     : '<div class="empty">Aucun résultat dans cette sélection.</div>';
 }
-function workbook() {
+function workbook(blank = false) {
   let el = document.createElement("a");
   el.href =
     "data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64," +
-    SAMPLE;
-  el.download = "KEROVA.xlsx";
+    (blank ? TEMPLATE : SAMPLE);
+  el.download = blank ? "Dashboard.xlsx" : "KEROVA.xlsx";
   el.click();
 }
 function csv() {
@@ -217,7 +217,7 @@ function home() {
       (({ "PA-06": 1, "PA-07": 2, "PA-12": 3, "PA-11": 4 })[a.id] || 9) -
       ({ "PA-06": 1, "PA-07": 2, "PA-12": 3, "PA-11": 4 }[b.id] || 9),
   );
-  return `<div class="stats">${stat("Actions déclarées faites", closed.length + '<small style="display:inline;font-size:16px"> / ' + a.length + "</small>", a.length - closed.length + " en cours", "ClipboardCheck", 'goto(1,"",true)')}${stat("Écarts détectés", gap, "parmi les actions faites", "ShieldAlert", 'goto(1,"1",true)')}${stat("Usages IA", scoped(m.cards).length, scoped(m.extra).length + " hors registre à vérifier", "Bot", "goto(2)")}${stat("Formation IA", pct(t, s), t + " sur " + s + " salariés", "ChartNoAxesColumn", "trainingView()")}</div>
+  return `<div class="between template"><span>${m.manual ? esc(current) + " · " + tr("Verdicts saisis dans Excel") : tr("Exemple fictif KEROVA")}</span>${btn(tr("Télécharger le modèle Excel") + " ↓", "workbook(true)")}</div><div class="stats">${stat("Actions déclarées faites", closed.length + '<small style="display:inline;font-size:16px"> / ' + a.length + "</small>", a.length - closed.length + " en cours", "ClipboardCheck", 'goto(1,"",true)')}${stat("Écarts détectés", gap, "parmi les actions faites", "ShieldAlert", 'goto(1,"1",true)')}${stat("Usages IA", scoped(m.cards).length, scoped(m.extra).length + " hors registre à vérifier", "Bot", "goto(2)")}${stat("Formation IA", pct(t, s), t + " sur " + s + " salariés", "ChartNoAxesColumn", "trainingView()")}</div>
  <div class="split"><div class="panel"><h2>Vérification des actions</h2><p>Sur les ${total} actions déclarées faites</p><div class="chart"><div class="ring" style="background:${total ? "conic-gradient(#ef6944 0 " + portion(gap) + "%,#efb64b 0 " + portion(gap + count(2)) + "%,#22a58a 0)" : "#e5e9ef"}"><div class="hole"><b>${total ? Math.round(portion(gap)) + (language==="en"?"%":" %") : "—"}</b><small>en écart</small></div></div><div class="legend">${[1, 2, 0].map((v) => btn(`<span><i class="dot" style="background:${colors[v]}"></i>${verdict[v]}</span><b>${count(v)}</b>`, `goto(1,'${v}',true)`)).join("")}</div></div></div>
  <div class="panel"><div class="between"><h2>Formation IA par entité</h2>${btn("Détails " + icon("ArrowUpRight", 14), "trainingView()", "link")}</div><p style="margin-bottom:10px">Part des salariés ayant terminé le module</p>${training
    .slice()
@@ -230,7 +230,7 @@ function home() {
      ),
    )
    .join("")}</div></div>
- <article><div class="sectionTitle"><div><h2>Écarts prioritaires</h2>${small("Criticité proposée par le groupe 3 · sélectionner une ligne pour voir les preuves")}</div>${btn("Tous les contrôles " + icon("ArrowRight", 16), "goto(1)", "link")}</div>${grid(heads, urgent.slice(0, 5).map(actRow))}</article>${changes.length ? '<div class="note">' + btn("Voir les changements (" + changes.length + ")", "changeView()") + "</div>" : ""}`;
+ <article><div class="sectionTitle"><div><h2>Écarts prioritaires</h2>${small(m.manual?"Verdicts saisis dans Excel":"Criticité proposée par le groupe 3 · sélectionner une ligne pour voir les preuves")}</div>${btn("Tous les contrôles " + icon("ArrowRight", 16), "goto(1)", "link")}</div>${grid(heads, urgent.slice(0, 5).map(actRow))}</article>${changes.length ? '<div class="note">' + btn("Voir les changements (" + changes.length + ")", "changeView()") + "</div>" : ""}`;
 }
 function lines(pairs) {
   return pairs
@@ -272,7 +272,7 @@ function actionView(i) {
     "Contrôle · " + a.id,
     `<div class="between">${bad(a.v)} ${small(a.severity + " · " + r[3])}</div><h2>${esc(a.title)}</h2>${lines(
       [
-        ["Déclaration", r[6] + " · " + pct(r[7], 1)],
+        ["Déclaration", r[6] + (typeof r[7]==="number" ? " · " + pct(r[7], 1) : "")],
         ["Responsable", r[4]],
         ["Échéance", showDate(r[5])],
         ["Commentaire", r[8]],
@@ -485,7 +485,7 @@ function contractsView() {
       ["cloud", "Cloud"],
       ["save", "Baisse prévue"],
     ]) +
-    `<div class="hero"><h2>${fmt(cost)} k€ par an ${known ? " → " + fmt(target) + " k€ en cible" : ""}</h2><p>${known ? "Réduction brute potentielle de " + fmt(cost - target) + " k€ sur la sélection. Hors salaires et coûts nouveaux." : "Cible indisponible ou incomplète."} Valeurs enregistrées dans le classeur.</p>${!z && m.db[CON].some((r) => r.line === 49 && r[13]) ? '<div style="margin-top:12px">' + btn("Hypothèses du groupe", "budgetView()") + "</div>" : ""}</div>` +
+    `<div class="hero"><h2>${fmt(cost)} k€ par an ${known ? " → " + fmt(target) + " k€ en cible" : ""}</h2><p>${known ? "Réduction brute potentielle de " + fmt(cost - target) + " k€ sur la sélection. Hors salaires et coûts nouveaux." : "Cible indisponible ou incomplète."} Valeurs enregistrées dans le classeur.</p>${!m.manual && !z && m.db[CON].some((r) => r.line === 49 && r[13]) ? '<div style="margin-top:12px">' + btn("Hypothèses du groupe", "budgetView()") + "</div>" : ""}</div>` +
     table(
       [
         "Fournisseur",
@@ -544,6 +544,7 @@ function sourceTable(rs) {
   );
 }
 function method() {
+  if (m.manual) return dialog("Guide de lecture", "<p>"+tr("Les verdicts proviennent de la colonne J. Le graphique porte sur les actions au statut Fait. Un verdict vide reste non vérifiable.")+"</p>");
   dialog(
     "Guide de lecture",
     `<h2>Comment lire les verdicts</h2><p>Le classeur constitue un instantané. Réimporter le fichier après chaque changement. Les données restent en mémoire dans cet onglet.</p><h3>Écart</h3><p>Une contradiction, un signal à instruire ou une preuve de clôture insuffisante face à un indice défavorable. Les actions en cours ne sont pas incluses dans le graphique de clôture.</p><h3>Non vérifiable</h3><p>Les données ne permettent pas de trancher. La fiche précise la pièce attendue. Une absence dans un échantillon ne valide pas toute la population.</p><h3>Conforme</h3><p>Le test documenté est satisfait sur son périmètre. Ce verdict ne vaut pas certification juridique.</p><h3>Périmètre</h3><p>Les filtres pays ciblent les actions attribuées à l’entité. Les actions transversales restent dans la vue groupe. Les risques IA sont des propositions internes. Les rapprochements par ID et mots-clés doivent être revus.</p><h3>Confidentialité</h3><p>Toute personne ayant ce fichier peut lire la copie embarquée. N’utiliser que le cas pédagogique. Les filtres ne sont pas des droits d’accès.</p>`,
@@ -592,7 +593,7 @@ const prompts = [
   ],
 ];
 function jury() {
-  return `<div class="hero"><h2>Questions du jury</h2><p>Choisissez une question ou utilisez la recherche en haut de page. Les réponses se fondent sur le classeur.</p></div><div class="demoGrid">${prompts.map(([v, t, desc]) => btn("<span>" + t + small(desc) + "</span>" + icon("ArrowUpRight"), `ask('${v}')`)).join("")}</div>`;
+  return `<div class="hero"><h2>Questions du jury</h2><p>Choisissez une question ou utilisez la recherche en haut de page. Les réponses se fondent sur le classeur.</p></div><div class="demoGrid">${(m.manual ? prompts.filter((_,i)=>![0,1,5].includes(i)) : prompts).map(([v, t, desc]) => btn("<span>" + t + small(desc) + "</span>" + icon("ArrowUpRight"), `ask('${v}')`)).join("")}</div>`;
 }
 function ask(t) {
   if(language==="en") t=({formation:"AI training","hors registre":"unregistered AI",contrats:"contract costs","non vérifiable":"missing evidence"})[t]||t;
@@ -645,7 +646,7 @@ function results() {
     hit = (title, desc, act) =>
       `<div class="hero"><h2>${esc(title)}</h2><p>${esc(desc)}</p><div style="margin-top:14px">${btn("Consulter les preuves " + icon("ArrowRight"), act)}</div></div>`,
     specific = "";
-  if (!a && !c && !/formation|mfa|training|accounts|depart/.test(q))
+  if (!m.manual && !a && !c && !/formation|mfa|training|accounts|depart/.test(q))
     for (let [re, id] of [
       [/joueur|player|gambl|bonus|exclu|crm marketing/, "PA-06"],
       [
@@ -687,7 +688,7 @@ function results() {
       srcAction(r),
     );
   } else if (
-    /remise cloud|cloud discount|economie|savings/.test(q) &&
+    !m.manual && /remise cloud|cloud discount|economie|savings/.test(q) &&
     m.db[CON].find((r) => r.line === 48)?.[13]
   ) {
     let r = m.db[CON].find((x) => x.line === 48),
