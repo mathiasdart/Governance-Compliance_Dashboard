@@ -1,6 +1,8 @@
 let language = 'fr';
 try {if(localStorage.getItem('kerova.language')==='en')language='en'}catch{}
 const labels = {
+ "Édition":"Edit workbook",
+ "Modifiez les cellules, puis appliquez les changements au tableau de bord.":"Edit cells, then apply your changes to the dashboard.",
  "Ligne à corriger":"Check row",
  "Exemple fictif KEROVA":"KEROVA demo data",
  "Télécharger le modèle Excel":"Download Excel template",

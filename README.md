@@ -4,7 +4,19 @@
 
 Ce tableau de bord bilingue permet de suivre les actions de conformité, les usages IA, les accès, les contrats et la formation. Il fonctionne hors ligne dans un navigateur récent.
 
-## Utiliser le dashboard
+## Modifier les données directement dans le HTML
+
+1. Ouvrez le dashboard et choisissez **Édition** dans le menu. Vous pouvez modifier l’exemple fictif, importer un classeur compatible ou cliquer sur **Modèle vierge** pour commencer sans ouvrir Excel.
+2. Choisissez un des cinq onglets. Cliquez dans une cellule ou utilisez la barre de saisie pour les textes longs. Vous pouvez coller un bloc de cellules depuis Excel si toute la zone est modifiable. Les champs gris sont protégés.
+3. Utilisez **Entrée** pour descendre, **Tab** pour avancer et **Échap** dans une cellule pour rétablir sa dernière valeur appliquée. **Annuler la saisie** supprime les changements en attente dans les cinq onglets.
+4. Cliquez sur **Appliquer** pour actualiser le dashboard. Si une valeur est refusée, corrigez-la dans la grille. Les modifications restent en mémoire et vous pouvez continuer votre saisie.
+5. Cliquez sur **Exporter Excel** avant de fermer la page. Ce bouton applique aussi les changements en attente et télécharge une copie XLSX. Le fichier d’origine reste intact.
+
+Le modèle vierge propose 100 lignes par onglet. Pour commencer, renseignez au minimum l’ID, l’action et le statut dans le premier onglet. Dans KEROVA, les identifiants et les lignes de synthèse sont protégés. Les autres feuilles du classeur sont conservées à l’export.
+
+La grille édite les valeurs. Elle conserve les formules sans les exécuter. Le dashboard recalcule ses propres indicateurs à partir des entrées. Pour actualiser les résultats des formules Excel, notamment les cibles budgétaires de KEROVA, ouvrez la copie dans Excel, recalculez, enregistrez puis réimportez-la.
+
+## Utiliser un fichier Excel existant
 
 1. Téléchargez le fichier HTML et ouvrez-le dans votre navigateur. L’exemple fictif KEROVA s’affiche immédiatement. Utilisez **FR / EN** pour changer de langue.
 2. Cliquez sur **Télécharger le modèle Excel** dans la vue d’ensemble. Enregistrez une copie du modèle sous un nouveau nom.

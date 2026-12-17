@@ -159,5 +159,64 @@ with tempfile.TemporaryDirectory() as d:
  assert ev('!m.manual && m.actions.length===19')
  result(16,'Cinq onglets importés et retour à KEROVA')
 assert not errors,errors
-print('16/16 · Chromium hors ligne · FR / EN · exemple et modèle')
+def cell(ref):return p.locator('[data-ref="'+ref+'"]')
+def export_copy(path):
+ with p.expect_download() as save:
+  click('#editor .primary')
+ save.value.save_as(path)
+ return openpyxl.load_workbook(path)
+with tempfile.TemporaryDirectory() as d:
+ click('nav button:has-text("Edit workbook")')
+ cell('E5').focus()
+ p.fill('#entry','Review & audit <IT>')
+ cell('G5').select_option('En cours')
+ cell('H5').fill('60')
+ cell('F5').fill('2027-03-15')
+ click('.sheets button:has-text("Training")')
+ cell('D5').fill('999')
+ click('.apply')
+ assert p.locator('#editError').inner_text() and ev('m.trained===440')
+ cell('D5').fill('19')
+ click('.sheets button:has-text("Contracts")')
+ cell('G5').fill('1452')
+ click('.apply')
+ assert ev('m.contracts[0][6]===1452 && !m.contracts[0][13]')
+
+ assert ev('m.trained===439 && !m.actions[0].done')
+ x=Path(d)/'edit.xlsx'
+ w=export_copy(x)
+ a=w['Plan_actions_conformite']
+ assert a['E5'].value=='Review & audit <IT>' and a['H5'].value==0.6
+ assert a['F5'].value.date()==datetime.date(2027,3,15)
+ assert a['H25'].data_type=='f' and len(w.sheetnames)==26
+ p.set_input_files('#file',x)
+ wait_until('current==="edit.xlsx"')
+ assert ev('m.trained===439 && m.actions[0].r[4]==="Review & audit <IT>"')
+ result(17,'Édition multi-onglets, validation, dates, export et réimport KEROVA')
+ ev('goto(7)')
+ click('button:has-text("Blank template")')
+ cell('A5').evaluate(r'''e=>{
+   const d=new DataTransfer();
+   d.setData('text/plain','PA-01\tAudit\tCheck accounts');
+   e.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}));
+ }''')
+ assert cell('C5').input_value()=='Check accounts'
+ cell('G5').select_option('Fait')
+ cell('J5').select_option('Écart')
+ click('.sheets button:has-text("Contracts")')
+ cell('A5').fill('C01')
+ cell('G5').fill('42,5')
+ cell('N5').fill('32')
+ assert cell('O5').is_disabled()
+ x=Path(d)/'custom.xlsx'
+ w=export_copy(x)
+ assert ev('m.manual && m.actions.length===1 && m.actions[0].v===1 && m.contracts[0][6]===42.5')
+ assert w['Contrats_externes']['O5'].data_type=='f'
+ assert len(w['Plan_actions_conformite'].data_validations.dataValidation)==3
+ p.set_input_files('#file',x)
+ wait_until('current==="custom.xlsx"')
+ assert ev('m.manual && m.contracts[0][13]===32')
+ result(18,'Modèle vierge, export et réimport avec formules et listes')
+assert not errors,errors
+print('18/18 · Chromium hors ligne · FR / EN · exemple, modèle et édition')
 browser.close();pw.stop()

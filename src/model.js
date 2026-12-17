@@ -41,6 +41,7 @@ function date(v) {
     .slice(0, 10);
 }
 const showDate = (v) => date(v).split("-").reverse().join("/") || "—";
+const sheetMeta = new WeakMap();
 function parse(bytes) {
   if (bytes.length > 15000000) throw Error("Classeur limité à 15 Mo.");
   let total = 0;
@@ -87,10 +88,10 @@ function parse(bytes) {
       path = rel[attr(sheet, "r:id")];
     if (!path) continue;
     const rows = (db[name] = []);
-    for (let row of all(
-      xml(path.startsWith("/") ? path.slice(1) : "xl/" + path),
-      "row",
-    )) {
+    const file = path.startsWith("/") ? path.slice(1) : "xl/" + path;
+    const doc = xml(file), formulas = new Set();
+    sheetMeta.set(rows,{file, formulas});
+    for (let row of all(doc, "row")) {
       let r = [],
         line = +attr(row, "r");
       if (!line || line > 50000) throw Error("Ligne hors limites.");
@@ -98,6 +99,7 @@ function parse(bytes) {
         let k = attr(c, "r").replace(/\d/g, ""),
           i = [...k].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
         if (i < 0 || i > 255) continue;
+        if (all(c,"f").length) formulas.add(attr(c,"r"));
         let t = attr(c, "t"),
           v = all(c, "v")[0]?.textContent ?? "";
         r[i] =
@@ -151,7 +153,9 @@ function model(db) {
   const manual = db[PLAN].find(r => r.line === 4)[9] === "Verdict";
   if (!manual && db[PLAN].find(r => r.line === 4)[10] === "Criticité") throw Error("Onglet absent ou structure incompatible — Verdict (J4)");
   if (manual) {
+    const formMeta = sheetMeta.get(db[FORM]);
     db[FORM] = db[FORM].filter(r => r.line <= 4 || r.slice(0,4).some(x => x !== "" && x != null));
+    sheetMeta.set(db[FORM],formMeta);
     for (const [k, list, valid] of [
       [PLAN, plans, r => r[2] && ["À faire","En cours","Fait"].includes(r[6])],
       [REG, reg, r => r[2]],

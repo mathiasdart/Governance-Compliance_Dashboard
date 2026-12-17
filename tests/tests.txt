@@ -14,4 +14,6 @@ OK 13 Langue mémorisée et formats anglais
 OK 14 Modèle téléchargé identique, plan vide refusé
 OK 15 Plan minimal sans règle de démonstration
 OK 16 Cinq onglets importés et retour à KEROVA
-16/16 · Chromium hors ligne · FR / EN · exemple et modèle
+OK 17 Édition multi-onglets, validation, dates, export et réimport KEROVA
+OK 18 Modèle vierge, export et réimport avec formules et listes
+18/18 · Chromium hors ligne · FR / EN · exemple, modèle et édition

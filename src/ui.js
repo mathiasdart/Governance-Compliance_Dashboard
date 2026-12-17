@@ -33,7 +33,7 @@ const tabs = [
     "Comptes & accès",
     "Contrats",
     "Sources",
-    "Mode jury",
+    "Mode jury", "Édition",
   ],
   icons = [
     "LayoutDashboard",
@@ -42,7 +42,7 @@ const tabs = [
     "Users",
     "FileText",
     "Database",
-    "Play",
+    "Play", "FileSpreadsheet",
   ],
   verdict = ["Conforme", "Écart", "Non vérifiable"],
   colors = ["#22a58a", "#ef6944", "#efb64b"],
@@ -73,11 +73,12 @@ function toast(t) {
   clearTimeout(timer);
   timer = setTimeout(() => (by("toast").textContent = ""), 4700);
 }
-function start(bytes, name = "KEROVA.xlsx") {
+function start(bytes, name = "KEROVA.xlsx", editing = false) {
   try {
-    const next = model(
-      parse(bytes || Uint8Array.from(atob(SAMPLE), (x) => x.charCodeAt(0))),
-    );
+    const source = bytes || decodeBook(SAMPLE);
+    const next = model(parse(source));
+    if (!editing && !editor.canReplace()) return false;
+    editor.load(source,editing);
     changes = [];
     if (bytes && m) {
       for (let k of new Set([...Object.keys(m.db), ...Object.keys(next.db)])) {
@@ -99,10 +100,12 @@ function start(bytes, name = "KEROVA.xlsx") {
       name + " · " + Object.keys(m.db).length + " onglets";
     z = "";
     sheet = PLAN;
-    goto(0);
-    if (bytes)
+    goto(editing ? 7 : 0);
+    if (bytes && !editing)
       toast("Import réussi · " + changes.length + " changements détectés");
+    return true;
   } catch (e) {
+    if (editing) throw e;
     console.error(e);
     let msg = language==="en"?"Import rejected. "+tr(e.message):"Import refusé. " + e.message;
     if (m) toast(msg + (language==="en"?" The previous dataset is still active.":" Le jeu précédent reste actif."));
@@ -813,6 +816,7 @@ function render() {
   by('fileName').textContent=current+" · "+Object.keys(m.db).length+(language==='en'?' sheets':' onglets');
   translateView(by('nav'));
   translateView(by('main'));
+  if (!query && page===7) editor.bind();
 }
 function renderContent() {
   by("nav").innerHTML = tabs
@@ -835,9 +839,10 @@ function renderContent() {
           "Fournisseurs et décisions proposées · scénario B",
           "Données originales et propositions du groupe · ouvrir une ligne pour le détail.",
           "Parcours de soutenance · accès direct aux preuves",
+          "Modifiez les cellules, puis appliquez les changements au tableau de bord.",
         ][page];
   by("main").innerHTML =
-    `<div class="between top"><div><div class="eyebrow">KEROVA &nbsp; / &nbsp; CONFORMITÉ</div><h1>${esc(title)}</h1><p class="lead">${sub}</p></div>${!query && page < 5 ? select([["", "Toutes les entités"], ...Object.entries(countries)], z, "z=this.value;render()", "Pays") : ""}</div>${z && !query && page < 5 ? '<p style="margin-bottom:13px" class="muted">Périmètre local uniquement. Les actions groupe restent visibles dans « Toutes les entités ».</p>' : ""}${query ? results() : [home, controls, agents, accounts, contractsView, sources, jury][page]()}<div class="between bottom">${small("Groupe 3 · Cas pédagogique KEROVA · Données locales")}${btn(icon("CircleHelp", 15) + " Méthode et limites", "method()", "link")}</div>`;
+    `<div class="between top"><div><div class="eyebrow">KEROVA &nbsp; / &nbsp; CONFORMITÉ</div><h1>${esc(title)}</h1><p class="lead">${sub}</p></div>${!query && page < 5 ? select([["", "Toutes les entités"], ...Object.entries(countries)], z, "z=this.value;render()", "Pays") : ""}</div>${z && !query && page < 5 ? '<p style="margin-bottom:13px" class="muted">Périmètre local uniquement. Les actions groupe restent visibles dans « Toutes les entités ».</p>' : ""}${query ? results() : [home, controls, agents, accounts, contractsView, sources, jury, editor.view][page]()}<div class="between bottom">${small("Groupe 3 · Cas pédagogique KEROVA · Données locales")}${btn(icon("CircleHelp", 15) + " Méthode et limites", "method()", "link")}</div>`;
 }
 by("q").oninput = (e) => {
   query = e.target.value.trim();
@@ -845,7 +850,7 @@ by("q").oninput = (e) => {
   render();
 };
 document.addEventListener("keydown", (e) => {
-  if (by("detail").open) return;
+  if (by("detail").open || e.target.closest("#editor")) return;
   if (e.key === "/" && e.target !== by("q")) {
     e.preventDefault();
     by("q").focus();

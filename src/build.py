@@ -18,7 +18,7 @@ parts = [
     "const SAMPLE='" + encode("examples/KEROVA.xlsx") + "';",
     "const TEMPLATE='" + encode("templates/Dashboard.xlsx") + "';",
     "const EN=" + read("en.json") + ";",
-    read("lang.js"), read("model.js"), read("ui.js"),
+    read("lang.js"), read("model.js"), read("editor.js"), read("ui.js"),
 ]
-html = read("shell.html").replace("/*CSS*/", read("style.css")).replace("/*JS*/", "\n".join(parts))
+html = read("shell.html").replace("/*CSS*/", read("style.css") + read("editor.css")).replace("/*JS*/", "\n".join(parts))
 (root / "app/KEROVA.html").write_text(html, encoding="utf-8")
